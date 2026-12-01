@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -7,6 +7,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
 }
 
 if (isset($_GET['update_payment'])) {
+    require_csrf_param();
     $id     = (int)$_GET['update_payment'];
     $status = $_GET['status'] ?? '';
     if ($id > 0 && in_array($status, ['pending','completed','failed','refunded'])) {
@@ -178,7 +179,7 @@ foreach ($payments as $p) {
 <script>
 function updatePay(id, status) {
     if (confirm('Change payment status to "' + status + '"?')) {
-        window.location.href = 'payments.php?update_payment=' + id + '&status=' + status;
+        window.location.href = 'payments.php?update_payment=' + id + '&status=' + status + '&csrf=' + encodeURIComponent(window.CSRF_TOKEN);
     }
 }
 document.getElementById('paySearch').addEventListener('keyup', function() {

@@ -11,7 +11,7 @@
  *   POST chatbot.php {message, language, language_chosen?, reset?}
  *                                                   -> {reply, human_support_required, language, offline?}
  */
-session_start();
+require_once __DIR__ . '/security.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');

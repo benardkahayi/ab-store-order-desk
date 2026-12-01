@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require 'db.php';
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'customer') {
@@ -25,9 +25,9 @@ if ($order_id) {
         FROM orders o
         LEFT JOIN payments p ON o.order_id = p.order_id
         LEFT JOIN shipments s ON o.order_id = s.order_id
-        WHERE o.order_id = ? AND o.phone = ?
+        WHERE o.order_id = ? AND o.customer_id = ?
     ");
-    $stmt->execute([$order_id, $customer['phone']]);
+    $stmt->execute([$order_id, $customer['id']]);
     $order = $stmt->fetch();
 }
 

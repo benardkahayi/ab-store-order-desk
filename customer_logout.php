@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 
 // Destroy all session data
 $_SESSION = array();
@@ -19,4 +19,4 @@ session_destroy();
 // Redirect to login page
 header("Location: customer_login.php");
 exit;
-?>
+?>

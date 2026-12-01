@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 
 // Check if confirmation is given
 if (!isset($_GET['confirm']) || $_GET['confirm'] != 'yes') {
@@ -100,4 +100,4 @@ if (ini_get("session.use_cookies")) {
 session_destroy();
 header("Location: admin_login.php");
 exit();
-?>
+?>

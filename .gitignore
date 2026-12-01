@@ -32,6 +32,7 @@ Thumbs.db
 # Database dumps containing sensitive information
 # Remove this line if you intentionally want to version your SQL schema
 *.sql
+!migrations/*.sql
 
 # Added by Euron Code
 .euron/cache/

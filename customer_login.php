@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require 'db.php';
 
 $error = '';
@@ -8,7 +8,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $login_input = trim($_POST['login_input'] ?? '');
     $password    = trim($_POST['password']    ?? '');
 
-    if ($login_input && $password) {
+    if ($login_input && $password && login_blocked($conn, 'customer', $login_input)) {
+        $error = "Majaribio mengi sana. Subiri dakika " . LOGIN_WINDOW_MINUTES . " kisha ujaribu tena.";
+    } elseif ($login_input && $password) {
         // Find by phone
         $stmt = $conn->prepare("SELECT * FROM customers WHERE phone = ?");
         $stmt->execute([$login_input]);
@@ -28,31 +30,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($customer) {
             $valid_password = false;
+            $first_time     = false;
 
             $os2 = $conn->prepare("SELECT order_id FROM orders WHERE customer_id = ? ORDER BY date_created DESC LIMIT 1");
             $os2->execute([$customer['id']]);
             $recent_order = $os2->fetch();
+            $is_order_id  = $recent_order && hash_equals((string)$recent_order['order_id'], $password);
 
-            // First-time login: password = recent order ID
-            if ($recent_order && $password === $recent_order['order_id']) {
+            if (!empty($customer['password'])) {
+                // The customer has a password: only that password works.
+                $valid_password = password_verify($password, $customer['password']);
+                // Older accounts had their Order ID or phone saved as the password: ask them to change it.
+                $first_time = $valid_password && ($is_order_id || hash_equals((string)$customer['phone'], $password));
+            } elseif ($is_order_id) {
+                // First login (no password yet): the most recent Order ID works once,
+                // then the customer is asked to set a real password. Nothing is saved here.
                 $valid_password = true;
-                $conn->prepare("UPDATE customers SET password = ? WHERE id = ?")
-                     ->execute([password_hash($recent_order['order_id'], PASSWORD_DEFAULT), $customer['id']]);
-            } elseif (!empty($customer['password']) && password_verify($password, $customer['password'])) {
-                $valid_password = true;
+                $first_time     = true;
             }
 
             if ($valid_password) {
+                clear_login_failures($conn, 'customer', $login_input);
+                session_regenerate_id(true); // new session ID after login (prevents session fixation)
+                $_SESSION['must_set_password'] = $first_time;
                 $_SESSION['customer_id']    = $customer['id'];
                 $_SESSION['customer_name']  = $customer['name'];
                 $_SESSION['customer_phone'] = $customer['phone'];
                 $_SESSION['role']           = 'customer';
                 $_SESSION['order_id']       = $recent_order['order_id'] ?? '';
-                header("Location: customer_dashboard.php"); exit;
+                header("Location: " . ($first_time ? "profile.php?set_password=1" : "customer_dashboard.php")); exit;
             } else {
+                record_login_failure($conn, 'customer', $login_input);
                 $error = "Password si sahihi. Kwa mara ya kwanza, tumia Order ID yako kama password.";
             }
         } else {
+            record_login_failure($conn, 'customer', $login_input);
             $error = "Hakuna akaunti iliyopatikana. Hakikisha namba ya simu au Order ID ni sahihi.";
         }
     } else {

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 ?>
 <!DOCTYPE html>
 <html lang="sw">
@@ -147,25 +147,38 @@ session_start();
                             $error = "Tafadhali jaza sehemu zote zinazohitajika.";
                         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
                             $error = "Barua pepe si sahihi.";
+                        } elseif (mb_strlen($name) > 100 || mb_strlen($subject) > 200 || mb_strlen($message) > 5000) {
+                            $error = "Ujumbe ni mrefu sana. Tafadhali ufupishe.";
                         } else {
-                            // In a real application, you would send an email here
-                            $success = "Asante kwa ujumbe wako! Tutawasiliana nako hivi karibuni.";
-                            // Clear form
-                            $_POST = [];
+                            try {
+                                require_once __DIR__ . '/db.php';
+                                require_once __DIR__ . '/contact_lib.php';
+                                if (contact_rate_limited($conn, client_ip())) {
+                                    $error = "Umetuma ujumbe mwingi. Tafadhali jaribu tena baadaye au tuandikie WhatsApp.";
+                                } else {
+                                    // Saved for the AB Store team: Admin → Messages.
+                                    save_contact_message($conn, $name, $email, $subject, $message, client_ip());
+                                    $success = "Asante kwa ujumbe wako! Tutawasiliana nako hivi karibuni.";
+                                    $_POST = [];
+                                }
+                            } catch (Throwable $ex) {
+                                error_log('[contact] ' . $ex->getMessage());
+                                $error = "Samahani, ujumbe haukutumwa. Tafadhali tuandikie WhatsApp.";
+                            }
                         }
                     }
                     ?>
                     
                     <?php if($success): ?>
                         <div class="alert alert-success alert-dismissible fade show">
-                            <i class="fas fa-check-circle"></i> <?= $success ?>
+                            <i class="fas fa-check-circle"></i> <?= e($success) ?>
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
                     <?php endif; ?>
                     
                     <?php if($error): ?>
                         <div class="alert alert-danger alert-dismissible fade show">
-                            <i class="fas fa-exclamation-triangle"></i> <?= $error ?>
+                            <i class="fas fa-exclamation-triangle"></i> <?= e($error) ?>
                             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                         </div>
                     <?php endif; ?>
@@ -175,25 +188,25 @@ session_start();
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Jina Lako *</label>
                                 <input type="text" name="name" class="form-control" 
-                                       value="<?= $_POST['name'] ?? '' ?>" required>
+                                       value="<?= e($_POST['name'] ?? '') ?>" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Barua Pepe *</label>
                                 <input type="email" name="email" class="form-control" 
-                                       value="<?= $_POST['email'] ?? '' ?>" required>
+                                       value="<?= e($_POST['email'] ?? '') ?>" required>
                             </div>
                         </div>
                         
                         <div class="mb-3">
                             <label class="form-label">Mada *</label>
                             <input type="text" name="subject" class="form-control" 
-                                   value="<?= $_POST['subject'] ?? '' ?>" required>
+                                   value="<?= e($_POST['subject'] ?? '') ?>" required>
                         </div>
                         
                         <div class="mb-3">
                             <label class="form-label">Ujumbe *</label>
                             <textarea name="message" class="form-control" rows="6" 
-                                      required><?= $_POST['message'] ?? '' ?></textarea>
+                                      required><?= e($_POST['message'] ?? '') ?></textarea>
                         </div>
                         
                         <div class="mb-3">
@@ -357,4 +370,4 @@ session_start();
     }
     </script>
 </body>
-</html>
+</html>

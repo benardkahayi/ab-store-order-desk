@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -7,6 +7,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
 }
 
 if (isset($_GET['update_status'])) {
+    require_csrf_param();
     $id     = (int)$_GET['update_status'];
     $status = $_GET['status'] ?? '';
     $valid  = ['pending','processing','in_transit','arrived_tz','delivered','cancelled'];
@@ -246,7 +247,7 @@ $badge = ['pending'=>'sb-pending','processing'=>'sb-shipped','in_transit'=>'sb-i
 <script>
 function updShip(id, status) {
     if (confirm('Change shipment status to "' + status + '"?')) {
-        window.location.href = 'shipments.php?update_status=' + id + '&status=' + status;
+        window.location.href = 'shipments.php?update_status=' + id + '&status=' + status + '&csrf=' + encodeURIComponent(window.CSRF_TOKEN);
     }
 }
 document.getElementById('shipSearch').addEventListener('keyup', function() {

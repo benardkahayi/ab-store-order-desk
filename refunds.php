@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -7,6 +7,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
 }
 
 if (isset($_GET['update_refund'])) {
+    require_csrf_param();
     $id     = (int)$_GET['update_refund'];
     $status = $_GET['status'] ?? '';
     if ($id > 0 && in_array($status, ['Pending','Approved','Rejected'])) {
@@ -144,12 +145,12 @@ $rejected = count(array_filter($refunds, fn($r) => $r['status'] === 'Rejected'))
                     <td>
                         <?php if ($r['status'] === 'Pending'): ?>
                         <div class="d-flex gap-1">
-                            <a href="refunds.php?update_refund=<?php echo $r['id']; ?>&status=Approved"
+                            <a href="refunds.php?update_refund=<?php echo $r['id']; ?>&status=Approved<?php echo csrf_query(); ?>"
                                class="btn btn-sm btn-success" style="font-size:11px;padding:3px 8px;"
                                onclick="return confirm('Approve? Order will be cancelled and payment marked as refunded.')">
                                 <i class="fas fa-check"></i> Approve
                             </a>
-                            <a href="refunds.php?update_refund=<?php echo $r['id']; ?>&status=Rejected"
+                            <a href="refunds.php?update_refund=<?php echo $r['id']; ?>&status=Rejected<?php echo csrf_query(); ?>"
                                class="btn btn-sm btn-danger" style="font-size:11px;padding:3px 8px;"
                                onclick="return confirm('Reject this refund request?')">
                                 <i class="fas fa-times"></i> Reject

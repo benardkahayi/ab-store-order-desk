@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 $stat_customers = 0; $stat_orders = 0; $stat_items = 0; $stat_payments = 0;
@@ -1053,7 +1053,7 @@ async function sendMessage(){
   showTyping();
   try{
     const res = await fetch('chatbot.php', {
-      method: 'POST', headers: {'Content-Type':'application/json'},
+      method: 'POST', headers: {'Content-Type':'application/json', 'X-CSRF-Token': window.CSRF_TOKEN || ''},
       body: JSON.stringify({message: text, language: lang, language_chosen: langChosen})
     });
     const data = await res.json().catch(() => ({}));
@@ -1080,7 +1080,7 @@ async function newChat(){
   document.getElementById('quickReplies').style.display = '';
   lastQuestion = '';
   greet();
-  try{ await fetch('chatbot.php', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({reset:true})}); }catch(e){}
+  try{ await fetch('chatbot.php', {method:'POST', headers:{'Content-Type':'application/json', 'X-CSRF-Token': window.CSRF_TOKEN || ''}, body: JSON.stringify({reset:true})}); }catch(e){}
 }
 
 /* Input: Enter sends, Shift+Enter adds a line; grows with content */

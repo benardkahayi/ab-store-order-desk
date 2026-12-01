@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -7,6 +7,7 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
 }
 
 if (isset($_GET['delete'])) {
+    require_csrf_param();
     $stmt = $conn->prepare("DELETE FROM orders WHERE order_id = ?");
     $stmt->execute([$_GET['delete']]);
     header("Location: orders.php?deleted=1"); exit;
@@ -116,6 +117,11 @@ $delivered_orders= $conn->query("SELECT COUNT(*) FROM orders WHERE status='Deliv
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
+    <?php if (isset($_GET['status_error'])): ?>
+        <div class="alert alert-danger mb-3">
+            <i class="fas fa-exclamation-triangle me-2"></i> Status could not be saved. Run <code>migrations/2026-11-29_security_fixes.sql</code> in phpMyAdmin once.
+        </div>
+    <?php endif; ?>
     <?php if (isset($_GET['updated'])): ?>
         <div class="alert alert-success alert-dismissible fade show mb-3">
             <i class="fas fa-check-circle me-2"></i> Order status updated.
@@ -184,17 +190,17 @@ $delivered_orders= $conn->query("SELECT COUNT(*) FROM orders WHERE status='Deliv
                                     <i class="fas fa-edit"></i> Status
                                 </button>
                                 <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Processing">Processing</a></li>
-                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Shipped">Shipped</a></li>
-                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=In Transit">In Transit</a></li>
-                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Arrived TZ">Arrived TZ</a></li>
-                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Delivered">Delivered</a></li>
+                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Processing<?php echo csrf_query(); ?>">Processing</a></li>
+                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Shipped<?php echo csrf_query(); ?>">Shipped</a></li>
+                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=In Transit<?php echo csrf_query(); ?>">In Transit</a></li>
+                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Arrived TZ<?php echo csrf_query(); ?>">Arrived TZ</a></li>
+                                    <li><a class="dropdown-item" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Delivered<?php echo csrf_query(); ?>">Delivered</a></li>
                                     <li><hr class="dropdown-divider"></li>
-                                    <li><a class="dropdown-item text-danger" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Cancelled">Cancelled</a></li>
+                                    <li><a class="dropdown-item text-danger" href="update_order_status.php?order_id=<?php echo urlencode($o['order_id']); ?>&status=Cancelled<?php echo csrf_query(); ?>">Cancelled</a></li>
                                 </ul>
                             </div>
                             <a href="view_order.php?id=<?php echo urlencode($o['order_id']); ?>" class="btn btn-sm btn-outline-info" style="font-size:12px;" title="View"><i class="fas fa-eye"></i></a>
-                            <a href="?delete=<?php echo urlencode($o['order_id']); ?>" class="btn btn-sm btn-outline-danger" style="font-size:12px;" title="Delete" onclick="return confirm('Delete this order permanently?')"><i class="fas fa-trash"></i></a>
+                            <a href="?delete=<?php echo urlencode($o['order_id']); ?><?php echo csrf_query(); ?>" class="btn btn-sm btn-outline-danger" style="font-size:12px;" title="Delete" onclick="return confirm('Delete this order permanently?')"><i class="fas fa-trash"></i></a>
                         </div>
                     </td>
                 </tr>

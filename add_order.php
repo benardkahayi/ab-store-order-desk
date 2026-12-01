@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require './db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -39,7 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = "Oda imehifadhiwa! Order ID: <strong>$order_id</strong>";
             $_POST = [];
         } catch (PDOException $e) {
-            $error = "Hitilafu ya database: " . $e->getMessage();
+            error_log('[add_order] ' . $e->getMessage());
+            $error = "Hitilafu ya database. Tafadhali jaribu tena.";
         } catch (Exception $e) {
             $error = $e->getMessage();
         }

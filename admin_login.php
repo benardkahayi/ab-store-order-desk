@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ .'/db.php';
 
 $error = '';
@@ -8,12 +8,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = trim($_POST['password'] ?? '');
 
-    if ($username && $password) {
+    if ($username && $password && login_blocked($conn, 'admin', $username)) {
+        $error = "Majaribio mengi sana. Subiri dakika " . LOGIN_WINDOW_MINUTES . " kisha ujaribu tena.";
+    } elseif ($username && $password) {
         $stmt = $conn->prepare("SELECT * FROM admins WHERE username = ?");
         $stmt->execute([$username]);
         $admin = $stmt->fetch();
 
         if ($admin && password_verify($password, $admin['password'])) {
+            clear_login_failures($conn, 'admin', $username);
+            session_regenerate_id(true); // new session ID after login (prevents session fixation)
             $_SESSION['admin_logged_in'] = true;
             $_SESSION['admin_id']        = $admin['id'];
             $_SESSION['admin_name']      = $admin['name'];
@@ -22,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             header("Location: admin_dashboard.php");
             exit;
         } else {
+            record_login_failure($conn, 'admin', $username);
             $error = "Jina la mtumiaji au password si sahihi.";
         }
     } else {

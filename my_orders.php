@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require 'db.php';
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'customer') {
@@ -15,10 +15,10 @@ $orders_stmt = $conn->prepare("
     SELECT o.*, p.status as payment_status, p.payment_method
     FROM orders o
     LEFT JOIN payments p ON o.order_id = p.order_id
-    WHERE o.phone = ?
+    WHERE o.customer_id = ?
     ORDER BY o.date_created DESC
 ");
-$orders_stmt->execute([$customer['phone']]);
+$orders_stmt->execute([$customer['id']]);
 $orders = $orders_stmt->fetchAll();
 
 $total_value  = array_sum(array_column($orders, 'total_price'));

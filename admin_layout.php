@@ -2,7 +2,7 @@
 /**
  * Shared admin layout — sidebar + top navbar.
  * Set $active_page before including this file.
- * $active_page values: dashboard | orders | customers | products | payments | shipments | refunds | add_customer | add_order
+ * $active_page values: dashboard | orders | customers | products | payments | shipments | refunds | messages | add_customer | add_order
  */
 $active_page = $active_page ?? '';
 $admin_name  = $_SESSION['admin_name'] ?? 'Admin';
@@ -221,6 +221,13 @@ body { font-family: 'Inter','Segoe UI',sans-serif; background: #f0f2f5; overflow
         </a>
         <a href="refunds.php" <?php if($active_page==='refunds') echo 'class="active"'; ?>>
             <i class="fas fa-undo"></i><span>Refund Requests</span>
+        </a>
+        <?php
+        require_once __DIR__ . '/contact_lib.php';
+        $unread_messages = isset($conn) ? unread_contact_count($conn) : 0;
+        ?>
+        <a href="messages.php" <?php if($active_page==='messages') echo 'class="active"'; ?>>
+            <i class="fas fa-envelope"></i><span>Messages<?php if ($unread_messages): ?> <span class="badge bg-danger ms-1"><?php echo $unread_messages; ?></span><?php endif; ?></span>
         </a>
         <hr class="nav-divider">
         <span class="nav-label">Tools</span>

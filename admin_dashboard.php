@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -302,6 +302,9 @@ $admin_name = $_SESSION['admin_name'] ?? 'Admin';
         </a>
         <a href="refunds.php">
             <i class="fas fa-undo"></i><span>Refund Requests</span>
+        </a>
+        <a href="messages.php">
+            <i class="fas fa-envelope"></i><span>Messages</span>
         </a>
         <hr class="nav-divider">
         <span class="nav-label">Tools</span>

@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require './db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -14,19 +14,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $phone    = trim($_POST['phone']    ?? '');
     $email    = trim($_POST['email']    ?? '');
     $address  = trim($_POST['address']  ?? '');
-    $password = trim($_POST['password'] ?? '') ?: $phone;
+    // Blank = no password yet: the customer signs in once with their Order ID and then sets one.
+    $password = trim($_POST['password'] ?? '');
 
     if (empty($name) || empty($phone)) {
         $error = "Jina na namba ya simu vinahitajika!";
+    } elseif ($password !== '' && strlen($password) < 8) {
+        $error = "Password iwe na angalau herufi 8 (au iache tupu).";
     } else {
         try {
             $conn->prepare("INSERT INTO customers (name,phone,email,address,password) VALUES (:name,:phone,:email,:address,:password)")
                  ->execute([':name'=>$name, ':phone'=>$phone, ':email'=>$email,
-                            ':address'=>$address, ':password'=>password_hash($password, PASSWORD_DEFAULT)]);
+                            ':address'=>$address, ':password'=>$password !== '' ? password_hash($password, PASSWORD_DEFAULT) : null]);
             $success = "Mteja ameingizwa kikamilifu!";
             $_POST = [];
         } catch (PDOException $e) {
-            $error = $e->getCode() == 23000 ? "Namba ya simu tayari imesajiliwa!" : "Hitilafu: " . $e->getMessage();
+            error_log('[add_customer] ' . $e->getMessage());
+            $error = $e->getCode() == 23000 ? "Namba ya simu tayari imesajiliwa!" : "Hitilafu ya database. Tafadhali jaribu tena.";
         }
     }
 }
@@ -95,9 +99,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="col-md-6">
                     <label class="form-label fw-bold"><i class="fas fa-lock me-1 text-primary"></i> Password</label>
                     <input type="text" name="password" class="form-control form-control-lg"
-                           value="<?php echo htmlspecialchars($_POST['password'] ?? ''); ?>"
-                           placeholder="Acha tupu kutumia namba ya simu">
-                    <div class="form-text">Kama utaacha tupu, namba ya simu itatumika kama password</div>
+                           value=""
+                           placeholder="Acha tupu: mteja ataingia kwa Order ID">
+                    <div class="form-text">Ukiacha tupu, mteja ataingia mara ya kwanza kwa Order ID yake kisha aweke password yake mwenyewe.</div>
                 </div>
                 <div class="col-12">
                     <label class="form-label fw-bold"><i class="fas fa-map-marker-alt me-1 text-primary"></i> Anwani</label>

@@ -10,6 +10,8 @@ try {
     $conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $conn->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    die("Database connection failed: " . $e->getMessage());
+    error_log('[db] Database connection failed: ' . $e->getMessage());
+    http_response_code(503);
+    die("Samahani, huduma haipatikani kwa sasa. Tafadhali jaribu tena baadaye. / Service temporarily unavailable.");
 }
 ?>

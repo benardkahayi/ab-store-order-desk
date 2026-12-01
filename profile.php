@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require 'db.php';
 
 if (!isset($_SESSION['customer_id'])) {
@@ -21,9 +21,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $phone        = trim($_POST['phone']);
     $email        = trim($_POST['email']);
     $address      = trim($_POST['address']);
-    $new_password = trim($_POST['new_password']);
+    $new_password     = trim($_POST['new_password'] ?? '');
+    $current_password = (string)($_POST['current_password'] ?? '');
 
-    try {
+    // Changing the password or phone (the login) needs the current password,
+    // except right after a first-time Order ID login, when no real password exists yet.
+    $must_set        = !empty($_SESSION['must_set_password']);
+    $changes_login   = $new_password !== '' || $phone !== $customer['phone'];
+    $needs_current   = $changes_login && !$must_set && !empty($customer['password']);
+
+    if ($name === '' || $phone === '') {
+        $error_message = "Name and phone number are required.";
+    } elseif ($new_password !== '' && strlen($new_password) < 8) {
+        $error_message = "The new password must be at least 8 characters.";
+    } elseif ($must_set && $new_password === '') {
+        $error_message = "Please choose a new password to secure your account.";
+    } elseif ($needs_current && !password_verify($current_password, $customer['password'])) {
+        $error_message = "Your current password is not correct.";
+    } else try {
         $query  = "UPDATE customers SET name=?, phone=?, email=?, address=?";
         $params = [$name, $phone, $email, $address];
         if (!empty($new_password)) {
@@ -41,22 +56,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$customer_id]);
         $customer = $stmt->fetch();
 
+        if ($new_password !== '') {
+            unset($_SESSION['must_set_password']);
+            session_regenerate_id(true);
+        }
         $success_message = "Profile updated successfully!";
     } catch (PDOException $e) {
+        error_log('[profile] ' . $e->getMessage());
         $error_message = $e->getCode() == 23000
             ? "That phone number is already registered to another account."
-            : "Error: " . $e->getMessage();
+            : "Something went wrong while saving. Please try again.";
     }
 }
 
 // Order stats for the profile sidebar
-$stmt2 = $conn->prepare("SELECT COUNT(*) FROM orders WHERE phone = ?");
-$stmt2->execute([$customer['phone']]);
+$stmt2 = $conn->prepare("SELECT COUNT(*) FROM orders WHERE customer_id = ?");
+$stmt2->execute([$customer['id']]);
 $total_orders = $stmt2->fetchColumn();
 
-$stmt2->execute([$customer['phone']]);
-$stmt3 = $conn->prepare("SELECT COUNT(*) FROM orders WHERE phone = ? AND status = 'Delivered'");
-$stmt3->execute([$customer['phone']]);
+$stmt2->execute([$customer['id']]);
+$stmt3 = $conn->prepare("SELECT COUNT(*) FROM orders WHERE customer_id = ? AND status = 'Delivered'");
+$stmt3->execute([$customer['id']]);
 $delivered = $stmt3->fetchColumn();
 ?>
 <!DOCTYPE html>
@@ -130,9 +150,15 @@ $delivered = $stmt3->fetchColumn();
             <div class="form-card">
                 <h5 class="fw-bold mb-4"><i class="fas fa-user-edit me-2 text-primary"></i>Edit Profile</h5>
 
+                <?php if (!empty($_SESSION['must_set_password'])): ?>
+                <div class="alert alert-warning">
+                    <i class="fas fa-lock me-2"></i><strong>Secure your account:</strong> you signed in with your Order ID.
+                    Please choose your own password (at least 8 characters) below. / Tafadhali weka password yako mpya.
+                </div>
+                <?php endif; ?>
                 <?php if ($success_message): ?>
                 <div class="alert alert-success alert-dismissible fade show">
-                    <i class="fas fa-check-circle me-2"></i><?php echo $success_message; ?>
+                    <i class="fas fa-check-circle me-2"></i><?php echo e($success_message); ?>
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
                 <?php endif; ?>
@@ -162,8 +188,14 @@ $delivered = $stmt3->fetchColumn();
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">New Password <span class="text-muted fw-normal small">(leave blank to keep)</span></label>
-                            <input type="password" name="new_password" class="form-control" placeholder="Enter new password">
+                            <input type="password" name="new_password" class="form-control" placeholder="At least 8 characters" minlength="8" autocomplete="new-password">
                         </div>
+                        <?php if (empty($_SESSION['must_set_password']) && !empty($customer['password'])): ?>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Current Password <span class="text-muted fw-normal small">(needed to change password or phone)</span></label>
+                            <input type="password" name="current_password" class="form-control" autocomplete="current-password">
+                        </div>
+                        <?php endif; ?>
                         <div class="col-12">
                             <label class="form-label fw-semibold">Address</label>
                             <textarea name="address" class="form-control" rows="3"><?php echo htmlspecialchars($customer['address'] ?? ''); ?></textarea>

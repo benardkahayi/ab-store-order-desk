@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require 'db.php';
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'customer') {
@@ -30,9 +30,9 @@ if (!empty($order_id)) {
         FROM orders o
         LEFT JOIN payments p ON o.order_id = p.order_id
         LEFT JOIN shipments s ON o.order_id = s.order_id
-        WHERE o.order_id = ? AND o.phone = ?
+        WHERE o.order_id = ? AND o.customer_id = ?
     ");
-    $os->execute([$order_id, $customer['phone']]);
+    $os->execute([$order_id, $customer['id']]);
     $current_order = $os->fetch();
 
     if ($current_order) {
@@ -56,10 +56,10 @@ $ro = $conn->prepare("
     SELECT o.*, s.status AS shipment_status
     FROM orders o
     LEFT JOIN shipments s ON o.order_id = s.order_id
-    WHERE o.phone = ?
+    WHERE o.customer_id = ?
     ORDER BY o.date_created DESC LIMIT 5
 ");
-$ro->execute([$customer['phone']]);
+$ro->execute([$customer['id']]);
 $recent_orders = $ro->fetchAll();
 
 // Payment history
@@ -67,27 +67,27 @@ $ph = $conn->prepare("
     SELECT p.*, o.product_name
     FROM payments p
     JOIN orders o ON p.order_id = o.order_id
-    WHERE o.phone = ?
+    WHERE o.customer_id = ?
     ORDER BY p.date_created DESC LIMIT 4
 ");
-$ph->execute([$customer['phone']]);
+$ph->execute([$customer['id']]);
 $payments = $ph->fetchAll();
 
 // Stats
-$stmt = $conn->prepare("SELECT COUNT(*) FROM orders WHERE phone = ?");
-$stmt->execute([$customer['phone']]);
+$stmt = $conn->prepare("SELECT COUNT(*) FROM orders WHERE customer_id = ?");
+$stmt->execute([$customer['id']]);
 $total_orders = $stmt->fetchColumn();
 
-$stmt = $conn->prepare("SELECT COALESCE(SUM(total_price),0) FROM orders WHERE phone = ?");
-$stmt->execute([$customer['phone']]);
+$stmt = $conn->prepare("SELECT COALESCE(SUM(total_price),0) FROM orders WHERE customer_id = ?");
+$stmt->execute([$customer['id']]);
 $total_spent = $stmt->fetchColumn();
 
-$stmt = $conn->prepare("SELECT COUNT(*) FROM orders WHERE phone = ? AND status IN ('Processing','Shipped','In Transit','Arrived TZ')");
-$stmt->execute([$customer['phone']]);
+$stmt = $conn->prepare("SELECT COUNT(*) FROM orders WHERE customer_id = ? AND status IN ('Processing','Shipped','In Transit','Arrived TZ')");
+$stmt->execute([$customer['id']]);
 $in_transit = $stmt->fetchColumn();
 
-$stmt = $conn->prepare("SELECT COUNT(*) FROM orders WHERE phone = ? AND status = 'Delivered'");
-$stmt->execute([$customer['phone']]);
+$stmt = $conn->prepare("SELECT COUNT(*) FROM orders WHERE customer_id = ? AND status = 'Delivered'");
+$stmt->execute([$customer['id']]);
 $delivered_count = $stmt->fetchColumn();
 
 $wallet_balance = 0; // Wallet feature placeholder

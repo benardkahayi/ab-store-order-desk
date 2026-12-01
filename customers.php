@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || ($_SESSION['role'] ?? '') !== 'admin') {
@@ -7,6 +7,7 @@ if (!isset($_SESSION['admin_logged_in']) || ($_SESSION['role'] ?? '') !== 'admin
 }
 
 if (isset($_GET['delete'])) {
+    require_csrf_param();
     $id = (int)$_GET['delete'];
     if ($id > 0) {
         $conn->prepare("DELETE FROM customers WHERE id = ?")->execute([$id]);
@@ -182,7 +183,7 @@ $total_orders_cnt = $conn->query("SELECT COUNT(*) FROM orders")->fetchColumn();
 <script>
 function delCust(id) {
     if (confirm('Delete this customer? All their orders will also be removed.')) {
-        window.location.href = 'customers.php?delete=' + id;
+        window.location.href = 'customers.php?delete=' + id + '&csrf=' + encodeURIComponent(window.CSRF_TOKEN);
     }
 }
 document.getElementById('tableSearch').addEventListener('keyup', function() {

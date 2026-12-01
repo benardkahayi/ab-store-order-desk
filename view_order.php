@@ -1,5 +1,5 @@
 ﻿<?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -185,16 +185,16 @@ $color = $status_colors[$order['status']] ?? 'secondary';
                 <div class="info-card">
                     <h6><i class="fas fa-edit me-2"></i>Update Order Status</h6>
                     <div class="d-flex gap-2 flex-wrap">
-                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Processing" class="btn btn-warning btn-sm">
+                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Processing<?php echo csrf_query(); ?>" class="btn btn-warning btn-sm">
                             <i class="fas fa-spinner me-1"></i> Processing
                         </a>
-                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Shipped" class="btn btn-info btn-sm text-white">
+                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Shipped<?php echo csrf_query(); ?>" class="btn btn-info btn-sm text-white">
                             <i class="fas fa-truck me-1"></i> Shipped
                         </a>
-                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Delivered" class="btn btn-success btn-sm">
+                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Delivered<?php echo csrf_query(); ?>" class="btn btn-success btn-sm">
                             <i class="fas fa-check-circle me-1"></i> Delivered
                         </a>
-                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Cancelled"
+                        <a href="update_order_status.php?order_id=<?php echo $order['order_id']; ?>&status=Cancelled<?php echo csrf_query(); ?>"
                            class="btn btn-danger btn-sm"
                            onclick="return confirm('Cancel this order?')">
                             <i class="fas fa-times me-1"></i> Cancel

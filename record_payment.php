@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/db.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['role'] !== 'admin') {
@@ -29,7 +29,8 @@ try {
     ")->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
     $orders = [];
-    $error = "Imeshindikana kupata oda: " . $e->getMessage();
+    error_log('[record_payment] ' . $e->getMessage());
+    $error = "Imeshindikana kupata oda.";
 }
 
 /*
@@ -89,10 +90,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             | Make sure amount does not exceed order total
             |--------------------------------------------------------------------------
             */
-            if ($amount > (float)$order['total_price']) {
+            // All payments for this order together (except failed/refunded) may not exceed its total.
+            $paid_stmt = $conn->prepare("SELECT COALESCE(SUM(amount), 0) FROM payments WHERE order_id = ? AND status IN ('pending', 'completed')");
+            $paid_stmt->execute([$order_id]);
+            $already_paid = (float)$paid_stmt->fetchColumn();
+            $remaining    = round((float)$order['total_price'] - $already_paid, 2);
+
+            if ($amount > $remaining + 0.001) {
                 throw new Exception(
-                    "Kiasi cha malipo hakiwezi kuzidi jumla ya oda: TZS " .
-                    number_format($order['total_price'], 0)
+                    "Kiasi kinazidi salio la oda. Jumla: TZS " . number_format($order['total_price'], 0) .
+                    ", tayari imelipwa: TZS " . number_format($already_paid, 0) .
+                    ", salio: TZS " . number_format(max($remaining, 0), 0)
                 );
             }
 
@@ -145,7 +153,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } catch (PDOException $e) {
 
-            $error = "Hitilafu ya database: " . $e->getMessage();
+            error_log('[record_payment] ' . $e->getMessage());
+            $error = "Hitilafu ya database. Tafadhali jaribu tena.";
 
         } catch (Exception $e) {
 
@@ -595,4 +604,4 @@ orderSelect.addEventListener('change', function () {
 
 </body>
 
-</html>
+</html>
